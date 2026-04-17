@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🗑️ Pilah Sampah! - Game Seru</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
+
+  :root {
+    --organik: #4caf50;
+    --anorganik: #2196f3;
+    --b3: #f44336;
+    --bg: #1a1a2e;
+    --card: #16213e;
+    --accent: #ffd700;
+    --text: #ffffff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(76,175,80,0.08) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(33,150,243,0.08) 0%, transparent 50%);
+  }
+
+  /* SCREEN SYSTEM */
+  .screen { display: none; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+
+  /* ===== START SCREEN ===== */
+  #start-screen {
+    text-align: center;
+    gap: 24px;
+  }
+
+  .logo-emoji {
+    font-size: 80px;
+    animation: bounce 1.5s infinite ease-in-out;
+    filter: drop-shadow(0 0 20px rgba(255,215,0,0.5));
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-20px) rotate(5deg); }
+  }
+
+  .game-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2.5rem, 8vw, 4rem);
+    background: linear-gradient(135deg, #ffd700, #ff6b35, #ffd700);
+    background-size: 200%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 3s infinite;
+    text-shadow: none;
+    letter-spacing: 2px;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .subtitle {
+    font-size: 1.1rem;
+    color: rgba(255,255,255,0.7);
+    max-width: 380px;
+  }
+
+  .bin-preview {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .bin-card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 2px solid rgba(255,255,255,0.1);
+    font-weight: 700;
+    font-size: 0.9rem;
+    transition: transform 0.2s;
+  }
+
+  .bin-card:hover { transform: scale(1.05); }
+  .bin-card .dot { width: 14px; height: 14px; border-radius: 50%; }
+  .bin-card.organik .dot { background: var(--organik); box-shadow: 0 0 8px var(--organik); }
+  .bin-card.anorganik .dot { background: var(--anorganik); box-shadow: 0 0 8px var(--anorganik); }
+  .bin-card.b3 .dot { background: var(--b3); box-shadow: 0 0 8px var(--b3); }
+
+  .start-btn {
+    background: linear-gradient(135deg, #ffd700, #ff9500);
+    color: #1a1a2e;
+    border: none;
+    border-radius: 50px;
+    padding: 18px 50px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.5rem;
+    cursor: pointer;
+    letter-spacing: 1px;
+    box-shadow: 0 8px 30px rgba(255,215,0,0.4);
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .start-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.2);
+    transform: translateX(-100%);
+    transition: transform 0.3s;
+  }
+
+  .start-btn:hover { transform: scale(1.06); box-shadow: 0 12px 40px rgba(255,215,0,0.6); }
+  .start-btn:hover::after { transform: translateX(100%); }
+  .start-btn:active { transform: scale(0.97); }
+
+  .difficulty-select {
+    display: flex;
+    gap: 10px;
+  }
+
+  .diff-btn {
+    background: var(--card);
+    color: var(--text);
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 30px;
+    padding: 10px 22px;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .diff-btn:hover, .diff-btn.selected {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(255,215,0,0.1);
+    transform: translateY(-2px);
+  }
+
+  /* ===== GAME SCREEN ===== */
+  #game-screen {
+    width: 100%;
+    max-width: 700px;
+    margin: 0 auto;
+    gap: 0;
+    justify-content: flex-start;
+    padding: 16px;
+  }
+
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 14px 20px;
+    background: var(--card);
+    border-radius: 20px;
+    margin-bottom: 16px;
+    border: 1px solid rgba(255,255,255,0.08);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .hud-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .hud-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: rgba(255,255,255,0.5);
+  }
+
+  .hud-value {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.6rem;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .hud-value.timer-warning { color: #ff5252; animation: pulse 0.5s infinite; }
+  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+  .timer-bar {
+    width: 100%;
+    height: 8px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 10px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .timer-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4caf50, #ffd700, #ff5252);
+    border-radius: 10px;
+    transition: width 1s linear;
+  }
+
+  /* TRASH CARD */
+  .trash-zone {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 160px;
+    margin-bottom: 20px;
+    perspective: 800px;
+  }
+
+  .trash-card {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 30px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    border: 2px solid rgba(255,255,255,0.1);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    cursor: grab;
+    animation: cardEnter 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    position: relative;
+    min-width: 220px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  .trash-card:hover {
+    transform: translateY(-4px) rotate(1deg);
+    box-shadow: 0 28px 70px rgba(0,0,0,0.5);
+  }
+
+  @keyframes cardEnter {
+    from { transform: translateY(-60px) rotate(-8deg) scale(0.8); opacity: 0; }
+    to { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+  }
+
+  .trash-emoji { font-size: 4rem; line-height: 1; }
+  .trash-name {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.4rem;
+    text-align: center;
+    color: white;
+  }
+
+  .trash-hint {
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.4);
+    text-align: center;
+  }
+
+  /* BINS */
+  .bins {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    width: 100%;
+  }
+
+  .bin {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 18px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    border: 2px solid rgba(255,255,255,0.08);
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bin::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .bin.organik::before { background: radial-gradient(circle, rgba(76,175,80,0.3), transparent); }
+  .bin.anorganik::before { background: radial-gradient(circle, rgba(33,150,243,0.3), transparent); }
+  .bin.b3::before { background: radial-gradient(circle, rgba(244,67,54,0.3), transparent); }
+
+  .bin:hover::before { opacity: 1; }
+
+  .bin.organik { border-color: rgba(76,175,80,0.3); }
+  .bin.anorganik { border-color: rgba(33,150,243,0.3); }
+  .bin.b3 { border-color: rgba(244,67,54,0.3); }
+
+  .bin:hover { transform: translateY(-4px) scale(1.03); }
+  .bin:active { transform: translateY(0) scale(0.97); }
+
+  .bin.organik:hover { border-color: var(--organik); box-shadow: 0 8px 25px rgba(76,175,80,0.3); }
+  .bin.anorganik:hover { border-color: var(--anorganik); box-shadow: 0 8px 25px rgba(33,150,243,0.3); }
+  .bin.b3:hover { border-color: var(--b3); box-shadow: 0 8px 25px rgba(244,67,54,0.3); }
+
+  .bin-emoji { font-size: 2.2rem; }
+  .bin-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 0.95rem;
+    text-align: center;
+    line-height: 1.2;
+  }
+
+  .bin.organik .bin-title { color: #81c784; }
+  .bin.anorganik .bin-title { color: #64b5f6; }
+  .bin.b3 .bin-title { color: #ef9a9a; }
+
+  .bin-count {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.4);
+    font-weight: 700;
+  }
+
+  /* FEEDBACK */
+  .feedback {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 999;
+    pointer-events: none;
+    font-family: 'Fredoka One', cursive;
+    font-size: 3rem;
+    text-shadow: 0 0 30px rgba(255,255,255,0.5);
+    animation: feedbackPop 0.7s ease-out forwards;
+    white-space: nowrap;
+  }
+
+  @keyframes feedbackPop {
+    0% { opacity: 0; transform: translate(-50%, -60%) scale(0.5); }
+    30% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+    70% { opacity: 1; transform: translate(-50%, -55%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -70%) scale(0.8); }
+  }
+
+  .feedback.correct { color: #69f0ae; }
+  .feedback.wrong { color: #ff5252; }
+
+  /* COMBO */
+  .combo-display {
+    text-align: center;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem;
+    color: var(--accent);
+    min-height: 24px;
+    margin-bottom: 4px;
+    transition: all 0.3s;
+  }
+
+  /* FLOATING PARTICLES */
+  .particle {
+    position: fixed;
+    pointer-events: none;
+    z-index: 998;
+    font-size: 1.5rem;
+    animation: floatUp 1s ease-out forwards;
+  }
+
+  @keyframes floatUp {
+    from { transform: translateY(0) rotate(0deg); opacity: 1; }
+    to { transform: translateY(-120px) rotate(360deg); opacity: 0; }
+  }
+
+  /* STREAK BAR */
+  .streak-bar {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .streak-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    transition: all 0.3s;
+  }
+
+  .streak-dot.lit {
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    transform: scale(1.2);
+  }
+
+  /* ===== END SCREEN ===== */
+  #end-screen {
+    text-align: center;
+    gap: 22px;
+  }
+
+  .result-emoji { font-size: 5rem; animation: celebrateAnim 1s ease-out; }
+
+  @keyframes celebrateAnim {
+    0% { transform: scale(0) rotate(-20deg); opacity: 0; }
+    60% { transform: scale(1.3) rotate(5deg); }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+
+  .result-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.5rem;
+    background: linear-gradient(135deg, #ffd700, #ff6b35);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    width: 100%;
+    max-width: 380px;
+  }
+
+  .stat-box {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 16px;
+    border: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .stat-label { font-size: 0.75rem; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px; }
+  .stat-value { font-family: 'Fredoka One', cursive; font-size: 2rem; color: var(--accent); }
+
+  .grade {
+    font-family: 'Fredoka One', cursive;
+    font-size: 4rem;
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 4px solid;
+    margin: 0 auto;
+  }
+
+  .grade.S { border-color: #ffd700; color: #ffd700; background: rgba(255,215,0,0.1); text-shadow: 0 0 20px #ffd700; }
+  .grade.A { border-color: #69f0ae; color: #69f0ae; background: rgba(105,240,174,0.1); }
+  .grade.B { border-color: #64b5f6; color: #64b5f6; background: rgba(100,181,246,0.1); }
+  .grade.C { border-color: #ffcc02; color: #ffcc02; background: rgba(255,204,2,0.1); }
+  .grade.D { border-color: #ef9a9a; color: #ef9a9a; background: rgba(239,154,154,0.1); }
+
+  .btn-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+  .play-again-btn {
+    background: linear-gradient(135deg, #ffd700, #ff9500);
+    color: #1a1a2e;
+    border: none;
+    border-radius: 40px;
+    padding: 14px 36px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.2rem;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(255,215,0,0.35);
+    transition: all 0.2s;
+  }
+
+  .play-again-btn:hover { transform: scale(1.06); box-shadow: 0 10px 30px rgba(255,215,0,0.5); }
+  .play-again-btn:active { transform: scale(0.97); }
+
+  .menu-btn {
+    background: var(--card);
+    color: var(--text);
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 40px;
+    padding: 14px 30px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .menu-btn:hover { border-color: rgba(255,255,255,0.4); transform: scale(1.03); }
+
+  /* SCORE POP */
+  .score-pop {
+    position: fixed;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.5rem;
+    pointer-events: none;
+    z-index: 1000;
+    animation: scoreFly 0.9s ease-out forwards;
+  }
+
+  @keyframes scoreFly {
+    from { opacity: 1; transform: translateY(0) scale(1); }
+    to { opacity: 0; transform: translateY(-70px) scale(1.3); }
+  }
+
+  .score-pop.pos { color: #69f0ae; }
+  .score-pop.neg { color: #ff5252; }
+
+  /* CONFETTI */
+  .confetti-piece {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 1001;
+    animation: confettiFall linear forwards;
+  }
+
+  @keyframes confettiFall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+<div id="start-screen" class="screen active">
+  <div class="logo-emoji">♻️</div>
+  <h1 class="game-title">PILAH SAMPAH!</h1>
+  <p class="subtitle">Pisahkan sampah ke tempat yang tepat sebelum waktu habis. Semakin cepat & benar, semakin banyak poin!</p>
+
+  <div class="bin-preview">
+    <div class="bin-card organik"><div class="dot"></div>🍃 Organik</div>
+    <div class="bin-card anorganik"><div class="dot"></div>♻️ Anorganik</div>
+    <div class="bin-card b3"><div class="dot"></div>☣️ B3 / Kimia</div>
+  </div>
+
+  <div>
+    <p style="text-align:center;color:rgba(255,255,255,0.5);font-size:0.85rem;margin-bottom:10px;text-transform:uppercase;letter-spacing:1px;">Tingkat Kesulitan</p>
+    <div class="difficulty-select">
+      <button class="diff-btn" data-diff="easy">😊 Mudah</button>
+      <button class="diff-btn selected" data-diff="medium">🔥 Normal</button>
+      <button class="diff-btn" data-diff="hard">💀 Susah</button>
+    </div>
+  </div>
+
+  <button class="start-btn" id="startBtn">▶ MULAI GAME</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen" class="screen">
+  <div class="hud">
+    <div class="hud-item">
+      <span class="hud-label">⏱ Waktu</span>
+      <span class="hud-value" id="timer">60</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">⭐ Poin</span>
+      <span class="hud-value" id="score">0</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">🔥 Kombo</span>
+      <span class="hud-value" id="combo">x1</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">✅ Benar</span>
+      <span class="hud-value" id="correct">0</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">❌ Salah</span>
+      <span class="hud-value" id="wrong">0</span>
+    </div>
+  </div>
+
+  <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+
+  <div class="streak-bar" id="streakBar">
+    <!-- generated by JS -->
+  </div>
+
+  <div class="combo-display" id="comboDisplay"></div>
+
+  <div class="trash-zone">
+    <div class="trash-card" id="trashCard">
+      <div class="trash-emoji" id="trashEmoji">🍌</div>
+      <div class="trash-name" id="trashName">Kulit Pisang</div>
+      <div class="trash-hint">Pilih tempat sampah yang tepat! 👇</div>
+    </div>
+  </div>
+
+  <div class="bins">
+    <div class="bin organik" data-type="organik" onclick="sortTrash('organik', event)">
+      <div class="bin-emoji">🍃</div>
+      <div class="bin-title">Organik</div>
+      <div class="bin-count" id="count-organik">0 item</div>
+    </div>
+    <div class="bin anorganik" data-type="anorganik" onclick="sortTrash('anorganik', event)">
+      <div class="bin-emoji">♻️</div>
+      <div class="bin-title">Anorganik</div>
+      <div class="bin-count" id="count-anorganik">0 item</div>
+    </div>
+    <div class="bin b3" data-type="b3" onclick="sortTrash('b3', event)">
+      <div class="bin-emoji">☣️</div>
+      <div class="bin-title">B3 / Kimia</div>
+      <div class="bin-count" id="count-b3">0 item</div>
+    </div>
+  </div>
+</div>
+
+<!-- END SCREEN -->
+<div id="end-screen" class="screen">
+  <div class="result-emoji" id="resultEmoji">🏆</div>
+  <h2 class="result-title" id="resultTitle">Luar Biasa!</h2>
+  <div class="grade" id="grade">S</div>
+
+  <div class="stats-grid">
+    <div class="stat-box">
+      <span class="stat-label">⭐ Total Poin</span>
+      <span class="stat-value" id="finalScore">0</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">🎯 Akurasi</span>
+      <span class="stat-value" id="finalAccuracy">0%</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">✅ Benar</span>
+      <span class="stat-value" id="finalCorrect">0</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">🔥 Kombo Max</span>
+      <span class="stat-value" id="finalCombo">x1</span>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="play-again-btn" id="playAgainBtn">🔄 Main Lagi</button>
+    <button class="menu-btn" id="menuBtn">🏠 Menu</button>
+  </div>
+</div>
+
+<script>
+// ===== DATA SAMPAH =====
+const trashData = [
+  // ORGANIK
+  { emoji: '🍌', name: 'Kulit Pisang', type: 'organik' },
+  { emoji: '🍎', name: 'Sisa Apel', type: 'organik' },
+  { emoji: '🥦', name: 'Sayuran Busuk', type: 'organik' },
+  { emoji: '🍃', name: 'Daun Kering', type: 'organik' },
+  { emoji: '☕', name: 'Ampas Kopi', type: 'organik' },
+  { emoji: '🥚', name: 'Cangkang Telur', type: 'organik' },
+  { emoji: '🌿', name: 'Ranting Pohon', type: 'organik' },
+  { emoji: '🍞', name: 'Roti Basi', type: 'organik' },
+  { emoji: '🥕', name: 'Kulit Wortel', type: 'organik' },
+  { emoji: '🌽', name: 'Tongkol Jagung', type: 'organik' },
+  { emoji: '🍚', name: 'Nasi Sisa', type: 'organik' },
+  { emoji: '🥬', name: 'Daun Selada', type: 'organik' },
+  // ANORGANIK
+  { emoji: '🧴', name: 'Botol Plastik', type: 'anorganik' },
+  { emoji: '📰', name: 'Koran Bekas', type: 'anorganik' },
+  { emoji: '🥫', name: 'Kaleng Sarden', type: 'anorganik' },
+  { emoji: '🧃', name: 'Kotak Minuman', type: 'anorganik' },
+  { emoji: '👜', name: 'Kantong Plastik', type: 'anorganik' },
+  { emoji: '🪟', name: 'Pecahan Kaca', type: 'anorganik' },
+  { emoji: '📦', name: 'Kardus Bekas', type: 'anorganik' },
+  { emoji: '🍶', name: 'Botol Kaca', type: 'anorganik' },
+  { emoji: '🖊️', name: 'Pulpen Habis', type: 'anorganik' },
+  { emoji: '📋', name: 'Kertas HVS', type: 'anorganik' },
+  { emoji: '🪣', name: 'Ember Plastik', type: 'anorganik' },
+  { emoji: '👟', name: 'Sepatu Rusak', type: 'anorganik' },
+  // B3
+  { emoji: '🔋', name: 'Baterai Bekas', type: 'b3' },
+  { emoji: '💊', name: 'Obat Kadaluarsa', type: 'b3' },
+  { emoji: '🖨️', name: 'Toner Printer', type: 'b3' },
+  { emoji: '🧪', name: 'Botol Kimia', type: 'b3' },
+  { emoji: '💡', name: 'Lampu Neon', type: 'b3' },
+  { emoji: '📱', name: 'HP Rusak', type: 'b3' },
+  { emoji: '🎨', name: 'Cat Tembok Sisa', type: 'b3' },
+  { emoji: '🪫', name: 'Baterai Laptop', type: 'b3' },
+  { emoji: '🧴', name: 'Cairan Pembersih', type: 'b3' },
+  { emoji: '🔌', name: 'Charger Rusak', type: 'b3' },
+  { emoji: '💿', name: 'CD/DVD Bekas', type: 'b3' },
+  { emoji: '🌡️', name: 'Termometer Merkuri', type: 'b3' },
+];
+
+// ===== GAME STATE =====
+let difficulty = 'medium';
+let score = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let combo = 1;
+let maxCombo = 1;
+let streak = 0;
+let streakGoal = 5;
+let timeLeft = 60;
+let totalTime = 60;
+let gameTimer = null;
+let currentTrash = null;
+let binCounts = { organik: 0, anorganik: 0, b3: 0 };
+let isAnimating = false;
+
+const DIFFICULTY = {
+  easy:   { time: 90, basePoints: 10, penaltyPoints: -3 },
+  medium: { time: 60, basePoints: 15, penaltyPoints: -5 },
+  hard:   { time: 40, basePoints: 20, penaltyPoints: -10 },
+};
+
+// ===== SCREENS =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ===== DIFFICULTY SELECTION =====
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    difficulty = btn.dataset.diff;
+  });
+});
+
+// ===== START GAME =====
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('playAgainBtn').addEventListener('click', startGame);
+document.getElementById('menuBtn').addEventListener('click', () => showScreen('start-screen'));
+
+function startGame() {
+  const cfg = DIFFICULTY[difficulty];
+  score = 0;
+  correctCount = 0;
+  wrongCount = 0;
+  combo = 1;
+  maxCombo = 1;
+  streak = 0;
+  timeLeft = cfg.time;
+  totalTime = cfg.time;
+  binCounts = { organik: 0, anorganik: 0, b3: 0 };
+  isAnimating = false;
+
+  updateHUD();
+  buildStreakBar();
+  nextTrash();
+  showScreen('game-screen');
+
+  if (gameTimer) clearInterval(gameTimer);
+  gameTimer = setInterval(tickTimer, 1000);
+}
+
+function buildStreakBar() {
+  const bar = document.getElementById('streakBar');
+  bar.innerHTML = '';
+  for (let i = 0; i < streakGoal; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'streak-dot';
+    dot.id = `sdot-${i}`;
+    bar.appendChild(dot);
+  }
+}
+
+function tickTimer() {
+  timeLeft--;
+  updateTimerDisplay();
+  if (timeLeft <= 0) {
+    clearInterval(gameTimer);
+    endGame();
+  }
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timer');
+  el.textContent = timeLeft;
+  const pct = (timeLeft / totalTime) * 100;
+  document.getElementById('timerFill').style.width = pct + '%';
+  if (timeLeft <= 10) {
+    el.classList.add('timer-warning');
+  } else {
+    el.classList.remove('timer-warning');
+  }
+}
+
+function nextTrash() {
+  const shuffled = [...trashData].sort(() => Math.random() - 0.5);
+  currentTrash = shuffled[0];
+  const card = document.getElementById('trashCard');
+  card.style.animation = 'none';
+  void card.offsetWidth; // reflow
+  card.style.animation = 'cardEnter 0.4s cubic-bezier(0.34,1.56,0.64,1)';
+  document.getElementById('trashEmoji').textContent = currentTrash.emoji;
+  document.getElementById('trashName').textContent = currentTrash.name;
+}
+
+function updateHUD() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('combo').textContent = `x${combo}`;
+  document.getElementById('correct').textContent = correctCount;
+  document.getElementById('wrong').textContent = wrongCount;
+  document.getElementById('count-organik').textContent = binCounts.organik + ' item';
+  document.getElementById('count-anorganik').textContent = binCounts.anorganik + ' item';
+  document.getElementById('count-b3').textContent = binCounts.b3 + ' item';
+}
+
+function updateStreak() {
+  for (let i = 0; i < streakGoal; i++) {
+    const dot = document.getElementById(`sdot-${i}`);
+    if (dot) dot.classList.toggle('lit', i < streak);
+  }
+}
+
+function sortTrash(chosen, event) {
+  if (!currentTrash || isAnimating) return;
+  isAnimating = true;
+
+  const cfg = DIFFICULTY[difficulty];
+  const isCorrect = chosen === currentTrash.type;
+
+  if (isCorrect) {
+    correctCount++;
+    streak++;
+    binCounts[chosen]++;
+    combo = Math.min(combo + 1, 8);
+    if (combo > maxCombo) maxCombo = combo;
+    const pts = cfg.basePoints * combo;
+    score = Math.max(0, score + pts);
+
+    showFeedback('✅ BENAR!', 'correct');
+    showScorePop(`+${pts}`, true, event);
+    spawnParticles(event, '⭐', '✨', '🌟');
+
+    if (streak >= streakGoal) {
+      streak = 0;
+      combo = Math.min(combo + 1, 8);
+      showComboMessage(`🔥 KOMBO GILA x${combo}!`);
+      spawnParticles(event, '🔥', '💥', '✨', '⚡');
+    } else {
+      const msgs = ['Tepat!', 'Bagus!', 'Keren!', 'Mantap!', 'Yess!'];
+      showComboMessage(combo >= 3 ? `🔥 Kombo x${combo}!` : msgs[Math.floor(Math.random() * msgs.length)]);
+    }
+  } else {
+    wrongCount++;
+    streak = 0;
+    combo = 1;
+    const penalty = cfg.penaltyPoints;
+    score = Math.max(0, score + penalty);
+
+    showFeedback('❌ SALAH!', 'wrong');
+    showScorePop(`${penalty}`, false, event);
+    shakeCard();
+    showComboMessage(`💔 Salah! Itu sampah ${currentTrash.type.toUpperCase()}`);
+  }
+
+  updateStreak();
+  updateHUD();
+  setTimeout(() => {
+    isAnimating = false;
+    nextTrash();
+  }, 350);
+}
+
+function showFeedback(text, cls) {
+  document.querySelectorAll('.feedback').forEach(e => e.remove());
+  const el = document.createElement('div');
+  el.className = `feedback ${cls}`;
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 700);
+}
+
+function showComboMessage(msg) {
+  const el = document.getElementById('comboDisplay');
+  el.textContent = msg;
+  el.style.transform = 'scale(1.2)';
+  setTimeout(() => { el.style.transform = 'scale(1)'; }, 200);
+}
+
+function showScorePop(text, positive, event) {
+  const el = document.createElement('div');
+  el.className = `score-pop ${positive ? 'pos' : 'neg'}`;
+  el.textContent = text;
+  const x = event ? event.clientX : window.innerWidth / 2;
+  const y = event ? event.clientY : window.innerHeight / 2;
+  el.style.left = (x - 20) + 'px';
+  el.style.top = (y - 20) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+function spawnParticles(event, ...emojis) {
+  const x = event ? event.clientX : window.innerWidth / 2;
+  const y = event ? event.clientY : window.innerHeight / 2;
+  for (let i = 0; i < 5; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    p.style.left = (x + (Math.random() - 0.5) * 80) + 'px';
+    p.style.top = (y + (Math.random() - 0.5) * 40) + 'px';
+    p.style.animationDelay = (Math.random() * 0.2) + 's';
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 1100);
+  }
+}
+
+function shakeCard() {
+  const card = document.getElementById('trashCard');
+  card.style.animation = 'none';
+  card.style.transition = 'transform 0.1s';
+  let shakes = 0;
+  const shakeInterval = setInterval(() => {
+    card.style.transform = shakes % 2 === 0 ? 'translateX(-8px) rotate(-3deg)' : 'translateX(8px) rotate(3deg)';
+    shakes++;
+    if (shakes >= 6) {
+      clearInterval(shakeInterval);
+      card.style.transform = '';
+    }
+  }, 60);
+}
+
+function spawnConfetti() {
+  const colors = ['#ffd700','#ff6b35','#69f0ae','#64b5f6','#f06292','#ce93d8'];
+  for (let i = 0; i < 60; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.top = '-10px';
+    p.style.width = (Math.random() * 8 + 6) + 'px';
+    p.style.height = (Math.random() * 8 + 6) + 'px';
+    p.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+    p.style.animationDelay = (Math.random() * 1) + 's';
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 4000);
+  }
+}
+
+function endGame() {
+  const total = correctCount + wrongCount;
+  const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+  // Grade
+  let grade, emoji, title;
+  if (accuracy >= 95 && score >= 300) { grade = 'S'; emoji = '🏆'; title = 'Juara Pilah Sampah!'; }
+  else if (accuracy >= 80) { grade = 'A'; emoji = '🌟'; title = 'Luar Biasa!'; }
+  else if (accuracy >= 65) { grade = 'B'; emoji = '👍'; title = 'Bagus Sekali!'; }
+  else if (accuracy >= 50) { grade = 'C'; emoji = '😊'; title = 'Lumayan!'; }
+  else { grade = 'D'; emoji = '💪'; title = 'Terus Berlatih!'; }
+
+  document.getElementById('resultEmoji').textContent = emoji;
+  document.getElementById('resultTitle').textContent = title;
+  const gradeEl = document.getElementById('grade');
+  gradeEl.textContent = grade;
+  gradeEl.className = `grade ${grade}`;
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('finalAccuracy').textContent = accuracy + '%';
+  document.getElementById('finalCorrect').textContent = correctCount;
+  document.getElementById('finalCombo').textContent = `x${maxCombo}`;
+
+  showScreen('end-screen');
+  if (grade === 'S' || grade === 'A') spawnConfetti();
+}
+</script>
+</body>
+</html>
